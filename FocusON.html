@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0d1620"/>
+<title>GS Part 1 — Study Planner</title>
+<style>
+:root{
+  --bg:#0d1620; --card:#152330; --card2:#1c2f3f; --line:#26404f;
+  --text:#e9f1f7; --muted:#8ba4b6; --acc:#20c9a6; --acc2:#3aa0f5;
+  --warn:#f5a742; --danger:#ef5f6b; --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;padding-bottom:88px;line-height:1.45}
+header{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;
+  padding:14px 16px;background:rgba(13,22,32,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.title{font-weight:700;font-size:17px;letter-spacing:.3px}
+.sub{font-size:11.5px;color:var(--muted)}
+.daysleft{text-align:right;line-height:1.1}
+.daysleft span{font-size:26px;font-weight:800;color:var(--acc)}
+.daysleft small{display:block;font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+main{padding:14px 14px 0}
+.tabpage{display:none;animation:fade .18s ease}
+.tabpage.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.card p{margin:0 0 10px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat{background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:800;color:var(--acc)}
+.stat small{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.bar{height:9px;background:#0b141c;border-radius:99px;overflow:hidden;margin:8px 0 0}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:99px;transition:width .4s}
+.btn{border:none;border-radius:11px;padding:11px 14px;font-size:14px;font-weight:650;cursor:pointer;
+  background:var(--card2);color:var(--text);font-family:inherit;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#17a889);color:#04231d}
+.btn.blue{background:linear-gradient(135deg,var(--acc2),#2b7fd0);color:#04182b}
+.btn.danger{background:#3a1a1f;color:var(--danger)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.wide{width:100%;display:block}
+.btn.sm{padding:7px 11px;font-size:12.5px;border-radius:9px}
+select,input[type=date],input[type=number],input[type=text]{
+  width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:10px;font-size:14px;font-family:inherit;margin-top:5px}
+label.fld{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;
+  background:rgba(13,22,32,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.navbtn{flex:1;background:none;border:none;color:var(--muted);font-family:inherit;
+  font-size:10px;font-weight:600;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;gap:2px;border-radius:10px;transition:color .15s}
+.navbtn i{font-style:normal;font-size:18px;line-height:1}
+.navbtn.active{color:var(--acc);background:rgba(32,201,166,.08)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:#20323f;
+  border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:12px;font-size:13.5px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:88%;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#timerDisp{font-size:60px;font-weight:800;text-align:center;letter-spacing:2px;
+  font-variant-numeric:tabular-nums;margin:6px 0 2px;color:var(--acc)}
+#timerDisp.brk{color:var(--acc2)}
+.tmode{text-align:center;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.presets .btn{flex:1;min-width:60px}
+.day{border-bottom:1px solid var(--line);padding:11px 0}
+.day:last-child{border-bottom:none}
+.day.today{background:rgba(32,201,166,.07);border-radius:10px;padding:11px 10px;margin:0 -10px}
+.dayhead{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:7px}
+.dayhead b{color:var(--text);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px;
+  padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit;text-align:left;transition:.15s}
+.chip.done{background:rgba(32,201,166,.14);border-color:rgba(32,201,166,.45);color:var(--acc);text-decoration:line-through;opacity:.75}
+.chip:active{transform:scale(.96)}
+.chart{display:flex;align-items:flex-end;gap:6px;height:96px;margin-top:12px}
+.chart>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.chart i{display:block;width:100%;background:linear-gradient(180deg,var(--acc),#12836c);border-radius:5px;min-height:3px;transition:height .4s}
+.chart small{font-size:9.5px;color:var(--muted)}
+.subjrow{display:flex;justify-content:space-between;font-size:13px;margin-top:12px}
+.subjrow:first-child{margin-top:0}
+.subjrow span:last-child{color:var(--muted);font-size:12px}
+.sess{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line)}
+.sess:last-child{border-bottom:none}
+.pill{background:var(--card2);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--acc)}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.topicedit{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px dashed #22343f}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="title">GS Part 1 Planner</div>
+    <div class="sub" id="hdrSub">Sudan Medical Specialization Board</div>
+  </div>
+  <div class="daysleft">
+    <span id="daysLeft">–</span>
+    <small>days left</small>
+  </div>
+</header>
+
+<main>
+  <section id="tab-today" class="tabpage on"></section>
+  <section id="tab-timer" class="tabpage"></section>
+  <section id="tab-plan" class="tabpage"></section>
+  <section id="tab-progress" class="tabpage"></section>
+  <section id="tab-setup" class="tabpage"></section>
+</main>
+
+<nav>
+  <button class="navbtn active" data-tab="today"><i>📅</i><span>Today</span></button>
+  <button class="navbtn" data-tab="timer"><i>⏱️</i><span>Timer</span></button>
+  <button class="navbtn" data-tab="plan"><i>🗂️</i><span>Plan</span></button>
+  <button class="navbtn" data-tab="progress"><i>📈</i><span>Progress</span></button>
+  <button class="navbtn" data-tab="setup"><i>⚙️</i><span>Setup</span></button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* =========================================================
+   STATE
+   ========================================================= */
+const LS_KEY = 'smsb_gs_p1_v1';
+
+const DEFAULT_SUBJECTS = [
+  { name:'Anatomy (Surgical)', topics:[
+    'Upper limb','Lower limb','Thorax','Abdomen & inguinal region','Pelvis & perineum',
+    'Head & neck','Neuroanatomy','Embryology','Histology','Surface & applied anatomy']},
+  { name:'Physiology', topics:[
+    'Cell & body fluids','Cardiovascular','Respiratory','Gastrointestinal','Renal & acid-base',
+    'Endocrine','Nervous system','Blood & coagulation','Thermoregulation']},
+  { name:'Pathology', topics:[
+    'Cell injury & adaptation','Inflammation & repair','Neoplasia','Haemodynamic disorders',
+    'Haematology','Cardiovascular pathology','GI & hepatobiliary pathology',
+    'Renal pathology','Endocrine pathology','Breast pathology','Skin & soft tissue']},
+  { name:'Pharmacology', topics:[
+    'General pharmacology','Autonomic drugs','Antibiotics & antimicrobials','Analgesics & NSAIDs',
+    'Local & general anaesthetics','Cardiovascular drugs','Drugs affecting GI & fluids','Emergency drugs']},
+  { name:'Microbiology & Immunology', topics:[
+    'Bacteriology','Virology','Mycology','Parasitology','Immunology',
+    'Sterilization & infection control','Surgical site infection']},
+  { name:'General Surgery Principles', topics:[
+    'Fluids & electrolytes','Shock & resuscitation','Wound healing','Surgical infections',
+    'Trauma & ATLS','Burns','Nutrition in surgical patient','Pre & post-operative care',
+    'Surgical instruments & sutures','Benign & malignant tumours','Haemostasis & blood transfusion','Day-case surgery & audit']},
+  { name:'Surgical Subspecialty Basics', topics:[
+    'Orthopaedics basics','Urology basics','Neurosurgery basics','Vascular basics',
+    'Paediatric surgery basics','Plastic surgery basics','Anaesthesia basics']}
+];
+
+const uid = () => Math.random().toString(36).slice(2,9);
+const toStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseStr = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const daysBetween = (a,b) => Math.round((parseStr(b) - parseStr(a)) / 86400000);
+const todayStr = () => toStr(new Date());
+
+function blankState(){
+  return {
+    examDate: toStr(addDays(new Date(), 180)),
+    dailyGoal: 4,            // hours
+    minutesPerTopic: 120,    // estimated study minutes per topic
+    revisionBufferPct: 20,   // % of days kept free for revision
+    subjects: DEFAULT_SUBJECTS.map(s => ({
+      id: uid(), name: s.name,
+      topics: s.topics.map(t => ({ id: uid(), name: t, done: false }))
+    })),
+    sessions: [],
+    plan: null
+  };
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem(LS_KEY)) || blankState(); }
+catch(e){ S = blankState(); }
+if(!S.subjects) S = blankState();
+
+const save = () => localStorage.setItem(LS_KEY, JSON.stringify(S));
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const allTopics = () => S.subjects.flatMap(s => s.topics);
+const remainingTopics = () => allTopics().filter(t => !t.done).length;
+const totalTopics = () => allTopics().length;
+const isDone = id => { const t = allTopics().find(x => x.id === id); return !!(t && t.done); };
+const minutesOn = ds => S.sessions.filter(s => s.date === ds).reduce((a,b) => a + b.minutes, 0);
+const totalMinutes = () => S.sessions.reduce((a,b) => a + b.minutes, 0);
+
+function daysLeft(){
+  return Math.max(0, daysBetween(todayStr(), S.examDate));
+}
+
+function requiredDailyHours(){
+  const d = Math.max(1, daysLeft());
+  return (remainingTopics() * S.minutesPerTopic) / 60 / d;
+}
+
+function streak(){
+  const has = ds => minutesOn(ds) >= 20;
+  let d = new Date(), n = 0;
+  if(!has(toStr(d))) d = addDays(d, -1);
+  while(has(toStr(d))){ n++; d = addDays(d, -1); }
+  return n;
+}
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function beep(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.22, 0.44].forEach(off => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.frequency.value = 880; o.type = 'sine';
+      g.gain.setValueAtTime(0.001, ctx.currentTime + off);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + off + 0.18);
+      o.start(ctx.currentTime + off); o.stop(ctx.currentTime + off + 0.2);
+    });
+  }catch(e){}
+}
+
+/* =========================================================
+   TIMER
+   ========================================================= */
+let timer = {
+  mode:'study', total: 25*60, remaining: 25*60,
+  running:false, endAt:0, subjectId:'', topicId:''
+};
+
+function timerStart(){
+  if(timer.running) return;
+  if(timer.remaining <= 0) timer.remaining = timer.total;
+  timer.endAt = Date.now() + timer.remaining * 1000;
+  timer.running = true;
+  renderTimer();
+}
+function timerPause(){
+  if(!timer.running) return;
+  timer.remaining = Math.max(0, Math.round((timer.endAt - Date.now())/1000));
+  timer.running = false;
+  renderTimer();
+}
+function timerReset(){
+  timer.running = false;
+  timer.remaining = timer.total;
+  renderTimer();
+}
+function timerSet(sec, mode){
+  timer.running = false;
+  timer.mode = mode;
+  timer.total = sec;
+  timer.remaining = sec;
+  renderTimer();
+}
+function timerFinish(){
+  timer.running = false;
+  timer.remaining = 0;
+  beep();
+  if(timer.mode === 'study'){
+    const mins = Math.round(timer.total / 60);
+    S.sessions.push({
+      id: uid(), date: todayStr(), minutes: mins,
+      subjectId: timer.subjectId, topicId: timer.topicId, ts: Date.now()
+    });
+    save();
+    const sub = S.subjects.find(s => s.id === timer.subjectId);
+    toast(`✅ ${mins} min logged${sub ? ' — ' + sub.name : ''}`);
+  } else {
+    toast('Break over — back to work 💪');
+  }
+  timer.remaining = timer.total;
+  render();
+}
+
+setInterval(() => {
+  if(!timer.running) return;
+  const rem = Math.max(0, Math.round((timer.endAt - Date.now())/1000));
+  timer.remaining = rem;
+  const disp = document.getElementById('timerDisp');
+  if(disp){
+    disp.textContent = fmtTime(rem);
+    const bar = document.getElementById('timerBar');
+    if(bar) bar.style.width = (100 * (timer.total - rem) / timer.total) + '%';
+  }
+  if(rem <= 0) timerFinish();
+}, 250);
+
+const fmtTime = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+/* =========================================================
+   PLAN GENERATOR
+   ========================================================= */
+function generatePlan(){
+  const start = todayStr();
+  const totalDays = daysBetween(start, S.examDate);
+  if(totalDays <= 0){ toast('Set a future exam date first'); return; }
+
+  const studyDays = Math.max(1, Math.round(totalDays * (1 - S.revisionBufferPct/100)));
+
+  // Round-robin across subjects so topics are interleaved
+  const queues = S.subjects.map(s => ({
+    sid: s.id, sname: s.name,
+    topics: s.topics.filter(t => !t.done).map(t => ({ topicId: t.id, topicName: t.name }))
+  })).filter(q => q.topics.length);
+  const remaining = [];
+  let go = true;
+  while(go){
+    go = false;
+    queues.forEach(q => {
+      if(q.topics.length){
+        const t = q.topics.shift();
+        remaining.push({ subjectId: q.sid, subjectName: q.sname, ...t });
+        go = true;
+      }
+    });
+  }
+
+  const days = [];
+  let taken = 0;
+  for(let d = 0; d < studyDays; d++){
+    const target = Math.round((d+1) * remaining.length / studyDays);
+    const count = target - taken;
+    const slice = remaining.slice(taken, taken + count);
+    taken += count;
+    days.push({ date: toStr(addDays(parseStr(start), d)), revision:false, topics: slice });
+  }
+  for(let d = studyDays; d < totalDays; d++){
+    days.push({ date: toStr(addDays(parseStr(start), d)), revision:true, topics: [] });
+  }
+
+  S.plan = { generatedAt: new Date().toISOString(), studyDays, days };
+  save();
+  toast('Plan generated 🗂️');
+  render();
+}
+
+function todaysPlan(){
+  if(!S.plan) return null;
+  return S.plan.days.find(d => d.date === todayStr()) || null;
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+let currentTab = 'today';
+let planShowAll = false;
+
+function render(){
+  const dl = daysLeft();
+  document.getElementById('daysLeft').textContent = dl;
+  document.getElementById('hdrSub').textContent = S.examDate
+    ? 'Exam: ' + parseStr(S.examDate).toDateString().slice(4)
+    : 'Set your exam date';
+
+  ['today','timer','plan','progress','setup'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('on', t === currentTab);
+  });
+  document.querySelectorAll('.navbtn').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === currentTab));
+
+  if(currentTab === 'today')    renderToday();
+  if(currentTab === 'timer')    renderTimer();
+  if(currentTab === 'plan')     renderPlan();
+  if(currentTab === 'progress') renderProgress();
+  if(currentTab === 'setup')    renderSetup();
+}
+
+/* ---------- TODAY ---------- */
+function renderToday(){
+  const today = todayStr();
+  const mins = minutesOn(today);
+  const goalMin = S.dailyGoal * 60;
+  const pct = Math.min(100, Math.round(100 * mins / goalMin));
+  const req = requiredDailyHours();
+  const tp = todaysPlan();
+
+  let planHtml = '';
+  if(!S.plan){
+    planHtml = `<p class="muted">You haven't generated a plan yet.</p>
+      <button class="btn primary wide" data-act="genplan">Generate my plan</button>`;
+  } else if(tp && tp.revision){
+    planHtml = `<p class="muted">🔁 Revision day — go back over your weakest topics, past questions and notes. No new topics scheduled.</p>`;
+  } else if(tp && tp.topics.length){
+    planHtml = `<div class="chips">` + tp.topics.map(t =>
+      `<button class="chip ${isDone(t.topicId)?'done':''}" data-act="toggle-topic" data-id="${t.topicId}">
+        ${isDone(t.topicId)?'✓ ':''}${t.topicName}</button>`).join('') + `</div>`;
+  } else {
+    planHtml = `<p class="muted">Nothing scheduled for today. Free / catch-up day.</p>`;
+  }
+
+  document.getElementById('tab-today').innerHTML = `
+    <div class="grid3">
+      <div class="stat"><b>${(mins/60).toFixed(1)}h</b><small>studied today</small></div>
+      <div class="stat"><b>${streak()}</b><small>day streak</small></div>
+      <div class="stat"><b>${remainingTopics()}</b><small>topics left</small></div>
+    </div>
+
+    <div class="card">
+      <h3>Today's target</h3>
+      <div style="display:flex;justify-content:space-between;font-size:13px">
+        <span>${(mins/60).toFixed(1)}h / ${S.dailyGoal}h</span>
+        <span class="muted">${pct}%</span>
+      </div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <p class="muted" style="margin-top:12px">
+        To finish everything on time you need ≈ <b style="color:var(--warn)">${req.toFixed(1)} h/day</b>
+        (${remainingTopics()} topics × ${S.minutesPerTopic} min ÷ ${daysLeft()} days).
+      </p>
+      ${req > S.dailyGoal ? `<p class="muted">⚠️ Your daily goal (${S.dailyGoal}h) is below what's needed. Increase it or cut topics in Setup.</p>` : ''}
+    </div>
+
+    <div class="card">
+      <h3>Today's plan</h3>
+      ${planHtml}
+    </div>
+
+    <div class="card">
+      <h3>Quick log</h3>
+      <div class="row">
+        <div style="flex:1.6">
+          <select id="qSubject">${subjectOptions()}</select>
+        </div>
+        <div style="flex:1">
+          <input type="number" id="qMins" value="60" min="5" step="5"/>
+        </div>
+      </div>
+      <button class="btn blue wide" style="margin-top:10px" data-act="quicklog">＋ Log study time</button>
+    </div>
+
+    <div class="card">
+      <h3>Today's sessions</h3>
+      ${sessionList(today)}
+    </div>
+  `;
+}
+
+function subjectOptions(sel){
+  return S.subjects.map(s =>
+    `<option value="${s.id}" ${s.id===sel?'selected':''}>${s.name}</option>`).join('');
+}
+
+function sessionList(ds){
+  const list = S.sessions.filter(s => s.date === ds).sort((a,b) => b.ts - a.ts);
+  if(!list.length) return `<p class="muted">No sessions logged yet today.</p>`;
+  return list.map(s => {
+    const sub = S.subjects.find(x => x.id === s.subjectId);
+    return `<div class="sess">
+      <span>${sub ? sub.name : 'General study'}</span>
+      <span class="pill">${s.minutes} min</span>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- TIMER ---------- */
+function renderTimer(){
+  const sub = S.subjects.find(s => s.id === timer.subjectId);
+  const topics = sub ? sub.topics.filter(t => !t.done) : [];
+
+  document.getElementById('tab-timer').innerHTML = `
+    <div class="card" style="text-align:center">
+      <div class="tmode">${timer.mode === 'study' ? 'Focus session' : 'Break'}</div>
+      <div id="timerDisp" class="${timer.mode==='break'?'brk':''}">${fmtTime(timer.remaining)}</div>
+      <div class="bar" style="margin-top:14px"><i id="timerBar" style="width:${100*(timer.total-timer.remaining)/timer.total}%"></i></div>
+
+      <div class="row" style="margin-top:16px">
+        <button class="btn ${timer.running?'ghost':'primary'}" data-act="t-start">
+          ${timer.running ? 'Pause' : 'Start'}</button>
+        <button class="btn ghost" data-act="t-reset">Reset</button>
+      </div>
+
+      <div class="presets">
+        <button class="btn sm ${timer.total===25*60&&timer.mode==='study'?'primary':''}" data-act="t-set" data-sec="1500" data-mode="study">25m</button>
+        <button class="btn sm ${timer.total===45*60&&timer.mode==='study'?'primary':''}" data-act="t-set" data-sec="2700" data-mode="study">45m</button>
+        <button class="btn sm ${timer.total===60*60&&timer.mode==='study'?'primary':''}" data-act="t-set" data-sec="3600" data-mode="study">60m</button>
+        <button class="btn sm ${timer.total===90*60&&timer.mode==='study'?'primary':''}" data-act="t-set" data-sec="5400" data-mode="study">90m</button>
+        <button class="btn sm ${timer.mode==='break'?'blue':''}" data-act="t-set" data-sec="600" data-mode="break">10m break</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>What are you studying?</h3>
+      <label class="fld">Subject
+        <select id="tSubject">${subjectOptions(timer.subjectId)}</select>
+      </label>
+      <label class="fld">Topic
+        <select id="tTopic">
+          <option value="">— optional —</option>
+          ${topics.map(t => `<option value="${t.id}" ${t.id===timer.topicId?'selected':''}>${t.name}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h3>Rule of thumb</h3>
+      <p class="muted">Study 25–50 min blocks with 5–10 min breaks. After 3 blocks take a 20–30 min break.
+      Log every session here — the data is what regulates you, not motivation.</p>
+    </div>
+  `;
+}
+
+/* ---------- PLAN ---------- */
+function renderPlan(){
+  const el = document.getElementById('tab-plan');
+
+  if(!S.plan){
+    el.innerHTML = `
+      <div class="card">
+        <h3>No plan yet</h3>
+        <p class="muted">The planner spreads all your <b>${remainingTopics()}</b> remaining topics across the
+        <b>${daysLeft()}</b> days left, keeping <b>${S.revisionBufferPct}%</b> of the days free for revision.</p>
+        <button class="btn primary wide" data-act="genplan">Generate my plan</button>
+      </div>`;
+    return;
+  }
+
+  const days = S.plan.days;
+  const shown = planShowAll ? days : days.slice(0, 21);
+  const today = todayStr();
+
+  const rows = shown.map(d => {
+    const dt = parseStr(d.date);
+    const isToday = d.date === today;
+    const label = dt.toDateString().slice(0,10);
+    let inner;
+    if(d.revision){
+      inner = `<span class="muted" style="font-size:12px">🔁 Revision / past questions</span>`;
+    } else if(!d.topics.length){
+      inner = `<span class="muted" style="font-size:12px">Rest / catch-up</span>`;
+    } else {
+      inner = `<div class="chips">` + d.topics.map(t =>
+        `<button class="chip ${isDone(t.topicId)?'done':''}" data-act="toggle-topic" data-id="${t.topicId}">
+          ${isDone(t.topicId)?'✓ ':''}${t.topicName}</button>`).join('') + `</div>`;
+    }
+    return `<div class="day ${isToday?'today':''}">
+      <div class="dayhead"><b>${isToday ? 'Today · ' : ''}${label}</b>
+        <span>${d.topics.length} topic${d.topics.length===1?'':'s'}</span></div>
+      ${inner}
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="card">
+      <h3>Plan overview</h3>
+      <p class="muted">Generated ${new Date(S.plan.generatedAt).toDateString().slice(4)} ·
+        ${S.plan.studyDays} study days + ${days.length - S.plan.studyDays} revision days</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn blue" data-act="genplan">Regenerate</button>
+        <button class="btn ghost" data-act="toggle-all">${planShowAll ? 'Show 3 weeks' : 'Show all ' + days.length + ' days'}</button>
+      </div>
+    </div>
+    <div class="card">${rows}</div>
+  `;
+}
+
+/* ---------- PROGRESS ---------- */
+function renderProgress(){
+  const done = totalTopics() - remainingTopics();
+  const pct = totalTopics() ? Math.round(100 * done / totalTopics()) : 0;
+  const totalH = (totalMinutes()/60).toFixed(1);
+
+  const last7 = [];
+  for(let i = 6; i >= 0; i--){
+    const ds = toStr(addDays(new Date(), -i));
+    last7.push({ ds, m: minutesOn(ds) });
+  }
+  const maxM = Math.max(...last7.map(x => x.m), 60);
+  const chart = last7.map(x => `
+    <div>
+      <i style="height:${Math.round(100 * x.m / maxM)}%"></i>
+      <small>${parseStr(x.ds).toLocaleDateString('en',{weekday:'short'}).slice(0,2)}</small>
+    </div>`).join('');
+
+  const subjBars = S.subjects.map(s => {
+    const d = s.topics.filter(t => t.done).length;
+    const p = s.topics.length ? Math.round(100 * d / s.topics.length) : 0;
+    return `<div class="subjrow"><span>${s.name}</span><span>${d}/${s.topics.length}</span></div>
+      <div class="bar" style="margin-top:6px"><i style="width:${p}%"></i></div>`;
+  }).join('');
+
+  document.getElementById('tab-progress').innerHTML = `
+    <div class="grid3">
+      <div class="stat"><b>${pct}%</b><small>syllabus done</small></div>
+      <div class="stat"><b>${totalH}h</b><small>total studied</small></div>
+      <div class="stat"><b>${streak()}</b><small>streak</small></div>
+    </div>
+
+    <div class="card">
+      <h3>Last 7 days</h3>
+      <div class="chart">${chart}</div>
+      <p class="muted" style="margin-top:10px">
+        This week: ${(last7.reduce((a,b)=>a+b.m,0)/60).toFixed(1)} h
+        · Daily goal: ${S.dailyGoal} h
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>Progress by subject</h3>
+      ${subjBars}
+    </div>
+
+    <div class="card">
+      <h3>Session history</h3>
+      ${S.sessions.length ? S.sessions.slice(-15).reverse().map(s => {
+        const sub = S.subjects.find(x => x.id === s.subjectId);
+        return `<div class="sess">
+          <span>${s.date.slice(5)} · ${sub ? sub.name : 'General'}</span>
+          <span class="pill">${s.minutes} min</span></div>`;
+      }).join('') : `<p class="muted">No sessions yet.</p>`}
+    </div>
+  `;
+}
+
+/* ---------- SETUP ---------- */
+function renderSetup(){
+  const subjEditors = S.subjects.map((s, i) => `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${s.name}</b>
+        <button class="btn sm danger" data-act="del-subject" data-i="${i}">Remove</button>
+      </div>
+      <div class="hr"></div>
+      ${s.topics.map(t => `
+        <div class="topicedit">
+          <span style="${t.done?'opacity:.5;text-decoration:line-through':''}">${t.name}</span>
+          <button class="btn sm ghost" data-act="toggle-topic" data-id="${t.id}">${t.done?'Undo':'Done'}</button>
+        </div>`).join('')}
+      <button class="btn sm ghost wide" style="margin-top:10px" data-act="add-topic" data-i="${i}">＋ Add topic</button>
+    </div>`).join('');
+
+  document.getElementById('tab-setup').innerHTML = `
+    <div class="card">
+      <h3>Exam settings</h3>
+      <label class="fld">Exam date
+        <input type="date" id="setExamDate" value="${S.examDate}"/>
+      </label>
+      <label class="fld">Daily study goal (hours)
+        <input type="number" id="setGoal" value="${S.dailyGoal}" min="1" max="14" step="0.5"/>
+      </label>
+      <label class="fld">Estimated minutes per topic
+        <input type="number" id="setMpt" value="${S.minutesPerTopic}" min="20" step="10"/>
+      </label>
+      <label class="fld">Revision buffer (% of days kept free at the end)
+        <input type="number" id="setBuf" value="${S.revisionBufferPct}" min="0" max="50" step="5"/>
+      </label>
+      <button class="btn primary wide" data-act="save-settings">Save settings</button>
+    </div>
+
+    <div class="card">
+      <h3>Data</h3>
+      <div class="row">
+        <button class="btn ghost" data-act="export">Export</button>
+        <button class="btn ghost" data-act="import">Import</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none"/>
+      <button class="btn danger wide" style="margin-top:10px" data-act="reset">Reset everything</button>
+    </div>
+
+    <div class="card">
+      <h3>Subjects & topics</h3>
+      <p class="muted">Tick a topic when you've truly covered it. Remove topics that aren't in your syllabus.</p>
+      <button class="btn blue wide" data-act="add-subject">＋ Add subject</button>
+    </div>
+
+    ${subjEditors}
+  `;
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+document.querySelectorAll('.navbtn').forEach(b => {
+  b.addEventListener('click', () => { currentTab = b.dataset.tab; render(); });
+});
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.dataset.act;
+
+  switch(act){
+    case 'genplan':
+      generatePlan(); break;
+
+    case 'toggle-all':
+      planShowAll = !planShowAll; renderPlan(); break;
+
+    case 'toggle-topic': {
+      const id = el.dataset.id;
+      const t = allTopics().find(x => x.id === id);
+      if(t){ t.done = !t.done; save(); render(); }
+      break;
+    }
+
+    case 'quicklog': {
+      const sid = document.getElementById('qSubject').value;
+      let m = parseInt(document.getElementById('qMins').value, 10);
+      if(!m || m <= 0){ toast('Enter valid minutes'); break; }
+      S.sessions.push({ id: uid(), date: todayStr(), minutes: m, subjectId: sid, ts: Date.now() });
+      save(); toast(`✅ ${m} min logged`); render(); break;
+    }
+
+    case 't-start':
+      timer.running ? timerPause() : timerStart(); break;
+    case 't-reset':
+      timerReset(); break;
+    case 't-set':
+      timerSet(parseInt(el.dataset.sec,10), el.dataset.mode); break;
+
+    case 'save-settings': {
+      const ed = document.getElementById('setExamDate').value;
+      const g  = parseFloat(document.getElementById('setGoal').value);
+      const mp = parseInt(document.getElementById('setMpt').value, 10);
+      const bf = parseInt(document.getElementById('setBuf').value, 10);
+      if(ed) S.examDate = ed;
+      if(g > 0) S.dailyGoal = g;
+      if(mp > 0) S.minutesPerTopic = mp;
+      if(!isNaN(bf)) S.revisionBufferPct = bf;
+      save(); toast('Settings saved'); render(); break;
+    }
+
+    case 'add-subject': {
+      const n = prompt('Subject name:');
+      if(n && n.trim()){
+        S.subjects.push({ id: uid(), name: n.trim(), topics: [] });
+        save(); render();
+      }
+      break;
+    }
+
+    case 'del-subject': {
+      const i = +el.dataset.i;
+      if(confirm(`Remove "${S.subjects[i].name}" and all its topics?`)){
+        S.subjects.splice(i,1); S.plan = null; save(); render();
+      }
+      break;
+    }
+
+    case 'add-topic': {
+      const i = +el.dataset.i;
+      const n = prompt('Topic name:');
+      if(n && n.trim()){
+        S.subjects[i].topics.push({ id: uid(), name: n.trim(), done:false });
+        save(); render();
+      }
+      break;
+    }
+
+    case 'export': {
+      const blob = new Blob([JSON.stringify(S,null,2)], { type:'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `gs-part1-backup-${todayStr()}.json`;
+      a.click();
+      toast('Backup downloaded');
+      break;
+    }
+
+    case 'import':
+      document.getElementById('importFile').click(); break;
+
+    case 'reset':
+      if(confirm('Erase ALL data (subjects, sessions, plan)? This cannot be undone.')){
+        localStorage.removeItem(LS_KEY);
+        S = blankState(); save(); currentTab = 'today'; render();
+        toast('Reset complete');
+      }
+      break;
+  }
+});
+
+/* selects in Timer tab */
+document.addEventListener('change', e => {
+  if(e.target.id === 'tSubject'){
+    timer.subjectId = e.target.value;
+    timer.topicId = '';
+    renderTimer();
+  }
+  if(e.target.id === 'tTopic'){
+    timer.topicId = e.target.value;
+  }
+  if(e.target.id === 'importFile'){
+    const f = e.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(!data.subjects) throw new Error('bad file');
+        S = data; save(); toast('Data imported'); render();
+      }catch(err){ toast('Invalid backup file'); }
+    };
+    r.readAsText(f);
+  }
+});
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+if(!timer.subjectId && S.subjects.length) timer.subjectId = S.subjects[0].id;
+render();
+</script>
+</body>
+</html>
